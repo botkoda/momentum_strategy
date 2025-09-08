@@ -1,0 +1,22 @@
+{
+  "app_name": "LKOH Momentum Strategy",
+  "version": "1.0.0",
+  "data_sources": {
+    "primary": "smart-lab.ru",
+    "fallback": "yahoo-finance"
+  },
+  "momentum_settings": {
+    "sma_period": 20,
+    "momentum_threshold": 4.0,
+    "price_threshold": 2.0,
+    "rsi_min": 50,
+    "rsi_max": 80,
+    "update_interval": 60000
+  },
+  "ui_settings": {
+    "theme": "dark",
+    "notifications": true,
+    "sound_alerts": true,
+    "auto_refresh": true
+  }
+}
