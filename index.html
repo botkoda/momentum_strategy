@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Momentum Стратегия | Торговые Сигналы</title>
+    <title>ЛКОИЛ - Momentum Стратегия | Торговые Сигналы</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2332B08D'/><text x='16' y='24' text-anchor='middle' fill='white' font-family='Arial' font-size='20' font-weight='bold'>M</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2332B08D'/><text x='16' y='24' text-anchor='middle' fill='white' font-family='Arial' font-size='20' font-weight='bold'>Л</text></svg>">
 </head>
 <body>
     <div class="container">
@@ -13,7 +13,7 @@
         <header class="header">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-16">
-                    <h1 class="logo">Momentum Стратегия</h1>
+                    <h1 class="logo">ЛКОИЛ Momentum</h1>
                     <div class="update-indicator">
                         <div class="update-dot" id="updateDot"></div>
                         <span id="lastUpdate">Обновлено: --:--</span>
@@ -26,59 +26,18 @@
             </div>
         </header>
 
-        <!-- Stock Management Panel -->
-        <div class="card stock-management-card">
+        <!-- Data Source Disclaimer -->
+        <div class="card disclaimer-card">
             <div class="card__body">
-                <div class="stock-management-header">
-                    <h3>Управление акциями</h3>
-                    <div class="stocks-summary" id="stocksSummary">
-                        <span class="summary-item">Отслеживается: <strong id="trackedCount">1</strong></span>
-                        <span class="summary-item">Активных сигналов: <strong id="activeSignals">0</strong></span>
+                <div class="disclaimer-content">
+                    <div class="disclaimer-icon">ℹ️</div>
+                    <div class="disclaimer-text">
+                        <strong>Источник данных:</strong> <a href="https://smart-lab.ru/q/shares/" target="_blank">smart-lab.ru</a> | 
+                        <strong>Дата:</strong> 08.09.2025, 17:00 МСК | 
+                        <strong>Статус:</strong> <span id="dataStatus">Получение данных...</span>
                     </div>
-                </div>
-                
-                <div class="stock-management-content">
-                    <div class="add-stock-section">
-                        <div class="form-group">
-                            <label class="form-label">Добавить акцию по URL smart-lab.ru</label>
-                            <div class="url-input-group">
-                                <input 
-                                    type="url" 
-                                    class="form-control" 
-                                    id="stockUrl" 
-                                    placeholder="https://smart-lab.ru/forum/SBER"
-                                    pattern="https://smart-lab\.ru/forum/[A-Z]+"
-                                >
-                                <button class="btn btn--primary" id="addStockBtn">
-                                    <span id="addBtnText">Добавить акцию</span>
-                                    <div class="btn-loader hidden" id="addBtnLoader"></div>
-                                </button>
-                            </div>
-                            <div class="url-examples">
-                                <span class="examples-label">Примеры:</span>
-                                <button class="example-url" data-url="https://smart-lab.ru/forum/SBER">SBER</button>
-                                <button class="example-url" data-url="https://smart-lab.ru/forum/GAZP">GAZP</button>
-                                <button class="example-url" data-url="https://smart-lab.ru/forum/YNDX">YNDX</button>
-                                <button class="example-url" data-url="https://smart-lab.ru/forum/MGNT">MGNT</button>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="stock-selector-section">
-                        <div class="form-group">
-                            <label class="form-label">Выберите акцию для анализа</label>
-                            <select class="form-control" id="stockSelector">
-                                <option value="LKOH">ЛУКОЙЛ (LKOH) - Нефтегазовый</option>
-                            </select>
-                        </div>
-                        <div class="tracked-stocks" id="trackedStocks">
-                            <div class="stock-chip active" data-ticker="LKOH">
-                                <span class="chip-ticker">LKOH</span>
-                                <span class="chip-name">Лукойл</span>
-                                <span class="chip-signal wait">WAIT</span>
-                                <button class="chip-remove" data-ticker="LKOH">×</button>
-                            </div>
-                        </div>
+                    <div class="disclaimer-warning">
+                        ⚠️ Симуляция для образовательных целей. Не является инвестиционной рекомендацией.
                     </div>
                 </div>
             </div>
@@ -90,33 +49,32 @@
             <div class="card price-card">
                 <div class="card__body">
                     <div class="stock-header">
-                        <h2 id="stockTitle">ЛУКОЙЛ (LKOH)</h2>
-                        <div class="stock-sector" id="stockSector">Нефтегазовый</div>
+                        <h2>ЛУКОЙЛ (LKOH)</h2>
                         <div class="market-status active">Торги открыты</div>
                     </div>
                     <div class="price-display">
-                        <div class="current-price" id="currentPrice">6,460.50 ₽</div>
+                        <div class="current-price" id="currentPrice">6,453.00 ₽</div>
                         <div class="price-change negative" id="priceChange">
-                            <span class="change-rub">-11.64 ₽</span>
-                            <span class="change-percent">(-0.18%)</span>
+                            <span class="change-rub">-7.50 ₽</span>
+                            <span class="change-percent">(-0.12%)</span>
                         </div>
                     </div>
                     <div class="market-data">
                         <div class="market-item">
                             <span class="label">Капитализация:</span>
-                            <span class="value" id="marketCap">4.48T ₽</span>
+                            <span class="value" id="marketCap">4,471.7 млрд ₽</span>
                         </div>
                         <div class="market-item">
                             <span class="label">P/E:</span>
-                            <span class="value" id="peRatio">8.18</span>
+                            <span class="value" id="peRatio">5.3</span>
                         </div>
                         <div class="market-item">
                             <span class="label">Дивидендная доходность:</span>
-                            <span class="value" id="divYield">8.4%</span>
+                            <span class="value" id="divYield">16.4%</span>
                         </div>
                         <div class="market-item">
                             <span class="label">Объем торгов:</span>
-                            <span class="value" id="volume">2.5B ₽</span>
+                            <span class="value" id="volume">2.1 млрд ₽</span>
                         </div>
                     </div>
                 </div>
@@ -128,8 +86,39 @@
                     <div class="signal-status" id="signalStatus">
                         <div class="signal-type wait" id="signalType">ЖДАТЬ</div>
                         <div class="signal-conditions" id="signalConditions">3 из 5 условий</div>
-                        <div class="signal-reason" id="signalReason">Недостаточный momentum</div>
+                        <div class="signal-reason" id="signalReason">Анализ данных...</div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Selector -->
+        <div class="card stock-selector-card">
+            <div class="card__header">
+                <h3>Выбор акции</h3>
+            </div>
+            <div class="card__body">
+                <div class="stock-buttons">
+                    <button class="btn stock-btn active" data-symbol="LKOH" id="stock-LKOH">
+                        <div class="stock-name">ЛУКОЙЛ</div>
+                        <div class="stock-price" id="price-LKOH">6,453 ₽</div>
+                    </button>
+                    <button class="btn stock-btn" data-symbol="SBER" id="stock-SBER">
+                        <div class="stock-name">СБЕРБАНК</div>
+                        <div class="stock-price" id="price-SBER">311.58 ₽</div>
+                    </button>
+                    <button class="btn stock-btn" data-symbol="GAZP" id="stock-GAZP">
+                        <div class="stock-name">ГАЗПРОМ</div>
+                        <div class="stock-price" id="price-GAZP">132.92 ₽</div>
+                    </button>
+                    <button class="btn stock-btn" data-symbol="YNDX" id="stock-YNDX">
+                        <div class="stock-name">ЯНДЕКС</div>
+                        <div class="stock-price" id="price-YNDX">4,376.5 ₽</div>
+                    </button>
+                    <button class="btn stock-btn" data-symbol="MGNT" id="stock-MGNT">
+                        <div class="stock-name">МАГНИТ</div>
+                        <div class="stock-price" id="price-MGNT">3,505.5 ₽</div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -143,28 +132,28 @@
                 <div class="indicators-grid">
                     <div class="indicator-item">
                         <span class="indicator-label">SMA(20)</span>
-                        <span class="indicator-value" id="sma20">6,358.59</span>
+                        <span class="indicator-value" id="sma20">6,388.65</span>
                     </div>
                     <div class="indicator-item">
                         <span class="indicator-label">Недельная доходность</span>
-                        <span class="indicator-value" id="weeklyReturn">2.1%</span>
+                        <span class="indicator-value" id="weeklyReturn">1.8%</span>
                     </div>
                     <div class="indicator-item">
                         <span class="indicator-label">RSI(14)</span>
                         <div class="rsi-container">
-                            <span class="indicator-value" id="rsi">62.5</span>
+                            <span class="indicator-value" id="rsi">58.2</span>
                             <div class="rsi-bar">
-                                <div class="rsi-fill" id="rsiFill" style="width: 62.5%"></div>
+                                <div class="rsi-fill" id="rsiFill" style="width: 58.2%"></div>
                             </div>
                         </div>
                     </div>
                     <div class="indicator-item">
                         <span class="indicator-label">MACD</span>
-                        <span class="indicator-value" id="macd">45.2 / 38.7</span>
+                        <span class="indicator-value" id="macd">12.4 / 15.7</span>
                     </div>
                     <div class="indicator-item">
                         <span class="indicator-label">Объем vs Средний</span>
-                        <span class="indicator-value" id="volumeRatio">+13.6%</span>
+                        <span class="indicator-value" id="volumeRatio">-4.5%</span>
                     </div>
                 </div>
             </div>
@@ -181,35 +170,35 @@
                         <div class="condition-status">❌</div>
                         <div class="condition-text">
                             <div class="condition-title">Цена > SMA(20) × 1.02</div>
-                            <div class="condition-details">6,460.50 > 6,485.76</div>
+                            <div class="condition-details">6,453.00 < 6,516.42</div>
                         </div>
                     </div>
                     <div class="condition-item" id="condition2">
                         <div class="condition-status">❌</div>
                         <div class="condition-text">
                             <div class="condition-title">Недельная доходность > 4%</div>
-                            <div class="condition-details">2.1% < 4.0%</div>
+                            <div class="condition-details">1.8% < 4.0%</div>
                         </div>
                     </div>
                     <div class="condition-item" id="condition3">
-                        <div class="condition-status">✅</div>
+                        <div class="condition-status">❌</div>
                         <div class="condition-text">
                             <div class="condition-title">Объем выше среднего</div>
-                            <div class="condition-details">2.5B > 2.2B</div>
+                            <div class="condition-details">2.1 млрд < 2.2 млрд</div>
                         </div>
                     </div>
                     <div class="condition-item" id="condition4">
                         <div class="condition-status">✅</div>
                         <div class="condition-text">
                             <div class="condition-title">RSI в диапазоне 50-80</div>
-                            <div class="condition-details">62.5 (норма)</div>
+                            <div class="condition-details">58.2 (норма)</div>
                         </div>
                     </div>
                     <div class="condition-item" id="condition5">
-                        <div class="condition-status">✅</div>
+                        <div class="condition-status">❌</div>
                         <div class="condition-text">
                             <div class="condition-title">MACD > сигнальной линии</div>
-                            <div class="condition-details">45.2 > 38.7</div>
+                            <div class="condition-details">12.4 < 15.7</div>
                         </div>
                     </div>
                 </div>
@@ -221,13 +210,7 @@
             <div class="card__header">
                 <div class="flex items-center justify-between">
                     <h3>Журнал Сигналов</h3>
-                    <div class="flex items-center gap-8">
-                        <select class="form-control btn--sm" id="historyStockFilter">
-                            <option value="all">Все акции</option>
-                            <option value="LKOH">LKOH</option>
-                        </select>
-                        <button class="btn btn--outline btn--sm" id="exportBtn">📥 Экспорт CSV</button>
-                    </div>
+                    <button class="btn btn--outline btn--sm" id="exportBtn">📥 Экспорт CSV</button>
                 </div>
             </div>
             <div class="card__body">
@@ -236,7 +219,6 @@
                         <thead>
                             <tr>
                                 <th>Дата</th>
-                                <th>Тикер</th>
                                 <th>Сигнал</th>
                                 <th>Цена</th>
                                 <th>Условий</th>
@@ -245,28 +227,25 @@
                         </thead>
                         <tbody id="historyTable">
                             <tr>
-                                <td>01.09.2025</td>
-                                <td>LKOH</td>
+                                <td>08.09.2025</td>
                                 <td><span class="signal-badge wait">WAIT</span></td>
-                                <td>6,520.0 ₽</td>
-                                <td>3/5</td>
-                                <td>RSI перекупленность</td>
-                            </tr>
-                            <tr>
-                                <td>28.08.2025</td>
-                                <td>LKOH</td>
-                                <td><span class="signal-badge buy">BUY</span></td>
-                                <td>6,180.0 ₽</td>
-                                <td>5/5</td>
-                                <td>Все условия выполнены</td>
-                            </tr>
-                            <tr>
-                                <td>25.08.2025</td>
-                                <td>LKOH</td>
-                                <td><span class="signal-badge wait">WAIT</span></td>
-                                <td>6,050.0 ₽</td>
-                                <td>2/5</td>
+                                <td>6,453.0 ₽</td>
+                                <td>1/5</td>
                                 <td>Слабый momentum</td>
+                            </tr>
+                            <tr>
+                                <td>07.09.2025</td>
+                                <td><span class="signal-badge wait">WAIT</span></td>
+                                <td>6,428.0 ₽</td>
+                                <td>2/5</td>
+                                <td>Низкий объем торгов</td>
+                            </tr>
+                            <tr>
+                                <td>06.09.2025</td>
+                                <td><span class="signal-badge wait">WAIT</span></td>
+                                <td>6,391.0 ₽</td>
+                                <td>1/5</td>
+                                <td>MACD негативный</td>
                             </tr>
                         </tbody>
                     </table>
@@ -274,27 +253,7 @@
             </div>
         </div>
 
-        <!-- Multi-Stock Overview -->
-        <div class="card overview-card">
-            <div class="card__header">
-                <h3>Обзор всех акций</h3>
-            </div>
-            <div class="card__body">
-                <div class="overview-grid" id="overviewGrid">
-                    <div class="overview-item" data-ticker="LKOH">
-                        <div class="overview-header">
-                            <span class="overview-ticker">LKOH</span>
-                            <span class="overview-signal wait">WAIT</span>
-                        </div>
-                        <div class="overview-price">6,460.50 ₽</div>
-                        <div class="overview-change negative">-0.18%</div>
-                        <div class="overview-conditions">3/5 условий</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- News (remains same) -->
+        <!-- News -->
         <div class="card news-card">
             <div class="card__header">
                 <h3>Новости и События</h3>
@@ -303,8 +262,18 @@
                 <div class="news-list" id="newsList">
                     <div class="news-item neutral">
                         <div class="news-date">08.09.2025</div>
-                        <div class="news-title">Обновлена стратегия momentum для российского рынка</div>
+                        <div class="news-title">БКС понизил взгляд на бумаги Лукойла с позитивного на нейтральный</div>
                         <div class="news-impact">Нейтрально</div>
+                    </div>
+                    <div class="news-item negative">
+                        <div class="news-date">08.09.2025</div>
+                        <div class="news-title">Германия продлила внешнее управление активами Роснефти до марта 2026</div>
+                        <div class="news-impact">Негативно</div>
+                    </div>
+                    <div class="news-item positive">
+                        <div class="news-date">05.09.2025</div>
+                        <div class="news-title">Ожидается объявление дивидендов за I полугодие в октябре</div>
+                        <div class="news-impact">Позитивно</div>
                     </div>
                 </div>
             </div>
@@ -356,13 +325,16 @@
         </div>
     </div>
 
-    <!-- Notification Toast -->
-    <div class="toast hidden" id="toast">
-        <div class="toast-content">
-            <div class="toast-title" id="toastTitle"></div>
-            <div class="toast-message" id="toastMessage"></div>
+    <!-- Loading Modal -->
+    <div class="modal hidden" id="loadingModal">
+        <div class="modal-content loading-content">
+            <div class="modal-body">
+                <div class="loading-animation">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text" id="loadingText">Получение данных с smart-lab.ru...</div>
+                </div>
+            </div>
         </div>
-        <button class="toast-close" id="toastClose">×</button>
     </div>
 
     <script src="app.js"></script>
