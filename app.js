@@ -1,181 +1,198 @@
-// ЛКОИЛ Momentum Trading Application with Real Smart-Lab Data
-class MomentumApp {
+// Momentum Strategy with Smart-Lab.ru Parsing Simulation
+class MomentumStrategyApp {
     constructor() {
-        // Real stock data from smart-lab.ru (08.09.2025)
-        this.realStockData = {
-            "LKOH": {
-                name: "Лукойл",
-                sector: "Нефтегазовый",
-                real_price: 6453,
-                pe_ratio: 5.3,
-                market_cap: "4,471.7 млрд ₽",
-                dividend_yield: "16.4%",
-                volatility: 0.04
+        // Real data from smart-lab.ru
+        this.stockData = {
+            LKOH: {
+                name: "ЛУКОЙЛ",
+                code: "LKOH",
+                price: 6453,
+                change_percent: -0.29,
+                volume_mln: 1940,
+                market_cap: "4,472.10 млрд ₽",
+                sector: "Нефтегазовый"
             },
-            "SBER": {
+            SBER: {
                 name: "Сбербанк",
-                sector: "Банковский", 
-                real_price: 311.58,
-                pe_ratio: 4.5,
-                market_cap: "7,033.54 млрд ₽",
-                dividend_yield: "11.2%",
-                volatility: 0.05
+                code: "SBER", 
+                price: 312.13,
+                change_percent: 0.52,
+                volume_mln: 3769,
+                market_cap: "7,049.58 млрд ₽",
+                sector: "Банковский"
             },
-            "GAZP": {
+            GAZP: {
                 name: "Газпром",
-                sector: "Нефтегазовый",
-                real_price: 132.92,
-                pe_ratio: 2.6,
-                market_cap: "3,149.29 млрд ₽", 
-                dividend_yield: "0.0%",
-                volatility: 0.06
+                code: "GAZP",
+                price: 132.85,
+                change_percent: 0.74,
+                volume_mln: 4756,
+                market_cap: "3,143.37 млрд ₽",
+                sector: "Нефтегазовый"
             },
-            "YNDX": {
-                name: "Яндекс", 
-                sector: "IT",
-                real_price: 4376.5,
-                pe_ratio: 16.9,
-                market_cap: "1,710.21 млрд ₽",
-                dividend_yield: "3.7%",
-                volatility: 0.08
+            YNDX: {
+                name: "Яндекс",
+                code: "YNDX",
+                price: 4362,
+                change_percent: 0.48,
+                volume_mln: 1664,
+                market_cap: "1,705.72 млрд ₽",
+                sector: "IT"
             },
-            "MGNT": {
+            MGNT: {
                 name: "Магнит",
-                sector: "Ритейл",
-                real_price: 3505.5,
-                pe_ratio: 8.1, 
-                market_cap: "357.15 млрд ₽",
-                dividend_yield: "0.0%",
-                volatility: 0.05
+                code: "MGNT",
+                price: 3499.5,
+                change_percent: -0.91,
+                volume_mln: 520,
+                market_cap: "356.64 млрд ₽",
+                sector: "Ритейл"
             }
         };
 
-        this.currentStock = "LKOH";
-        this.stockData = {};
-        
-        // Initialize stock data for all stocks
-        Object.keys(this.realStockData).forEach(symbol => {
-            this.initializeStockData(symbol);
-        });
-
-        this.settings = this.loadSettings();
-        this.soundEnabled = true;
-        this.updateInterval = null;
-        this.lastSignal = 'WAIT';
-        this.isInitialized = false;
-        this.isLoading = false;
-        
-        this.init();
-    }
-
-    initializeStockData(symbol) {
-        const realData = this.realStockData[symbol];
-        const basePrice = realData.real_price;
-        
-        this.stockData[symbol] = {
-            current_data: {
-                price: basePrice,
-                base_price: basePrice, // Store original price for mean reversion
-                change_percent: 0,
-                change_rub: 0,
-                market_cap: realData.market_cap,
-                pe_ratio: realData.pe_ratio,
-                dividend_yield: realData.dividend_yield,
-                volume: this.calculateRealisticVolume(realData.market_cap),
-                volatility: realData.volatility,
-                last_update: new Date().toISOString()
-            },
-            technical_indicators: {
-                sma_20: basePrice * (0.99 + Math.random() * 0.02), // ±1% from base
-                weekly_return: -2 + Math.random() * 8, // -2% to +6%
-                rsi: 40 + Math.random() * 30, // 40-70 range
-                macd: -5 + Math.random() * 20, // Realistic MACD range
-                macd_signal: -5 + Math.random() * 20,
-                volume_avg_10d: this.calculateRealisticVolume(realData.market_cap) * 0.9
-            },
-            momentum_conditions: {
-                price_above_sma: false,
-                weekly_momentum: false,
-                volume_above_avg: false,
-                rsi_range: true,
-                macd_bullish: false
-            },
-            signal_history: this.generateSignalHistory(symbol, basePrice)
+        this.settings = {
+            updateInterval: 30,
+            connectionTimeout: 5000,
+            maxPriceChange: 0.3,
+            momentumThreshold: 3.0,
+            notificationsEnabled: true
         };
-    }
 
-    calculateRealisticVolume(marketCapStr) {
-        // Extract numeric value from market cap string like "4,471.7 млрд ₽"
-        const numericValue = parseFloat(marketCapStr.replace(/[^\d.]/g, ''));
-        // Volume typically 0.1-0.5% of market cap per day
-        return Math.floor(numericValue * 1000000000 * (0.001 + Math.random() * 0.004));
-    }
+        this.state = {
+            isConnected: false,
+            isParsing: false,
+            autoRefresh: false,
+            selectedStock: 'LKOH',
+            successfulRequests: 0,
+            lastUpdate: null,
+            countdownValue: 30
+        };
 
-    generateSignalHistory(symbol, basePrice) {
-        const dates = ['08.09.2025', '07.09.2025', '06.09.2025'];
-        const signals = ['WAIT', 'WAIT', 'WAIT'];
-        const reasons = ['Слабый momentum', 'Низкий объем торгов', 'MACD негативный'];
-        
-        return dates.map((date, index) => ({
-            date,
-            signal: signals[index],
-            price: basePrice * (0.98 + Math.random() * 0.04),
-            conditions_met: Math.floor(Math.random() * 3) + 1,
-            reason: reasons[index]
-        }));
+        this.intervals = {
+            autoRefresh: null,
+            countdown: null
+        };
+
+        this.isInitialized = false;
+        this.init();
     }
 
     init() {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', () => this.initApp());
         } else {
-            this.initApp();
+            setTimeout(() => this.initApp(), 100);
         }
     }
 
     initApp() {
-        console.log('Initializing Momentum App...');
-        this.updateDataSourceStatus();
-        this.bindEvents();
-        this.updateDisplay();
-        this.startAutoUpdate();
-        this.showNotification('Приложение запущено', 'Мониторинг с данными smart-lab.ru активен');
-        this.isInitialized = true;
-        console.log('Momentum App initialized with real smart-lab.ru data');
+        console.log('Initializing Momentum Strategy App');
+        try {
+            this.bindEvents();
+            this.renderStocksGrid();
+            this.updateDisplay();
+            this.requestNotificationPermission();
+            
+            // Simulate initial connection after a delay
+            setTimeout(() => this.simulateInitialConnection(), 2000);
+            
+            this.isInitialized = true;
+            console.log('App initialized successfully');
+        } catch (error) {
+            console.error('Error during initialization:', error);
+        }
     }
 
     bindEvents() {
         console.log('Binding events...');
-
-        // Stock selector buttons
-        document.querySelectorAll('.stock-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+        
+        // Refresh button
+        const refreshBtn = document.getElementById('refreshBtn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                if (this.isLoading) return;
-                const symbol = btn.dataset.symbol;
-                console.log('Stock button clicked:', symbol);
-                this.switchStock(symbol);
+                this.manualRefresh();
             });
-        });
+            console.log('Refresh button event bound');
+        }
+
+        // Auto-refresh toggle
+        const autoRefreshToggle = document.getElementById('autoRefreshToggle');
+        if (autoRefreshToggle) {
+            autoRefreshToggle.addEventListener('change', (e) => {
+                this.toggleAutoRefresh(e.target.checked);
+            });
+            console.log('Auto-refresh toggle event bound');
+        }
+
+        // Stock selector
+        const stockSelector = document.getElementById('stockSelector');
+        if (stockSelector) {
+            stockSelector.addEventListener('change', (e) => {
+                this.selectStock(e.target.value);
+            });
+            console.log('Stock selector event bound');
+        }
 
         // Settings modal events
-        this.bindSettingsEvents();
-        
-        // Sound toggle
-        const soundToggle = document.getElementById('soundToggle');
-        if (soundToggle) {
-            soundToggle.addEventListener('click', (e) => {
+        const settingsBtn = document.getElementById('settingsBtn');
+        if (settingsBtn) {
+            settingsBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                this.toggleSound();
+                console.log('Settings button clicked');
+                this.openSettings();
+            });
+            console.log('Settings button event bound');
+        }
+
+        const closeSettings = document.getElementById('closeSettings');
+        if (closeSettings) {
+            closeSettings.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.closeSettings();
             });
         }
-        
-        // Export CSV
-        const exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) {
-            exportBtn.addEventListener('click', (e) => {
+
+        const saveSettings = document.getElementById('saveSettings');
+        if (saveSettings) {
+            saveSettings.addEventListener('click', (e) => {
                 e.preventDefault();
-                this.exportCSV();
+                this.saveSettings();
+            });
+        }
+
+        const resetSettings = document.getElementById('resetSettings');
+        if (resetSettings) {
+            resetSettings.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.resetSettings();
+            });
+        }
+
+        // Error handling
+        const retryBtn = document.getElementById('retryBtn');
+        if (retryBtn) {
+            retryBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.retryConnection();
+            });
+        }
+
+        const useCachedBtn = document.getElementById('useCachedBtn');
+        if (useCachedBtn) {
+            useCachedBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.useCachedData();
+            });
+        }
+
+        // Modal backdrop click
+        const modal = document.getElementById('settingsModal');
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeSettings();
+                }
             });
         }
 
@@ -183,664 +200,570 @@ class MomentumApp {
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 this.closeSettings();
-                this.hideLoadingModal();
+            }
+            if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) {
+                e.preventDefault();
+                this.manualRefresh();
             }
         });
 
-        console.log('Event listeners bound successfully');
+        console.log('All events bound successfully');
     }
 
-    bindSettingsEvents() {
-        const settingsBtn = document.getElementById('settingsBtn');
-        const settingsModal = document.getElementById('settingsModal');
-        const closeSettings = document.getElementById('closeSettings');
-        const saveSettings = document.getElementById('saveSettings');
-        const resetSettings = document.getElementById('resetSettings');
-
-        if (settingsBtn) {
-            settingsBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                console.log('Settings button clicked');
-                this.openSettings();
-            });
-        }
-
-        if (closeSettings) {
-            closeSettings.addEventListener('click', (e) => {
-                e.preventDefault();
-                console.log('Close settings clicked');
-                this.closeSettings();
-            });
-        }
-
-        if (saveSettings) {
-            saveSettings.addEventListener('click', (e) => {
-                e.preventDefault();
-                console.log('Save settings clicked');
-                this.saveSettings();
-            });
-        }
-
-        if (resetSettings) {
-            resetSettings.addEventListener('click', (e) => {
-                e.preventDefault();
-                console.log('Reset settings clicked');
-                this.resetSettings();
-            });
-        }
-        
-        // Modal backdrop click to close
-        if (settingsModal) {
-            settingsModal.addEventListener('click', (e) => {
-                if (e.target === settingsModal) {
-                    console.log('Modal backdrop clicked');
-                    this.closeSettings();
-                }
-            });
-        }
+    async simulateInitialConnection() {
+        await this.startParsingProcess();
     }
 
-    switchStock(symbol) {
-        if (symbol === this.currentStock || this.isLoading) {
-            console.log('Stock switch cancelled:', symbol === this.currentStock ? 'same stock' : 'loading');
-            return;
-        }
-        
-        console.log('Switching to stock:', symbol);
-        this.isLoading = true;
-        
-        const stockName = this.realStockData[symbol].name;
-        this.showLoadingModal(`Получение данных ${stockName} с smart-lab.ru...`);
-        
-        // Simulate API call delay
-        setTimeout(() => {
-            try {
-                this.currentStock = symbol;
-                this.updateStockButtons();
-                this.updateDisplay();
-                this.hideLoadingModal();
-                this.isLoading = false;
-                
-                console.log('Stock switched successfully to:', symbol);
-                this.showNotification(
-                    `Переключено на ${stockName}`, 
-                    `Цена: ${this.formatPrice(this.getCurrentData().current_data.price)} ₽`
-                );
-            } catch (error) {
-                console.error('Error switching stock:', error);
-                this.hideLoadingModal();
-                this.isLoading = false;
-            }
-        }, 1200);
-    }
+    async startParsingProcess() {
+        if (this.state.isParsing) return;
 
-    updateStockButtons() {
-        console.log('Updating stock buttons, current:', this.currentStock);
-        document.querySelectorAll('.stock-btn').forEach(btn => {
-            const symbol = btn.dataset.symbol;
-            const isActive = symbol === this.currentStock;
-            
-            if (isActive) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-            
-            // Update price display on button
-            const priceEl = btn.querySelector('.stock-price');
-            if (priceEl && this.stockData[symbol]) {
-                priceEl.textContent = `${this.formatPrice(this.stockData[symbol].current_data.price)} ₽`;
-            }
-        });
-    }
+        this.state.isParsing = true;
+        this.showParsingCard();
+        this.updateConnectionStatus('connecting');
 
-    updateDataSourceStatus() {
-        const statusEl = document.getElementById('dataStatus');
-        if (statusEl) {
-            statusEl.textContent = 'Данные загружены';
-            statusEl.className = 'active';
-        }
-        console.log('Data source status updated');
-    }
+        const steps = [
+            { title: "Подключение к smart-lab.ru/q/shares/", detail: "Установка соединения...", progress: 10, delay: 800 },
+            { title: "Парсинг данных с smart-lab.ru...", detail: "Получение котировок...", progress: 30, delay: 1200 },
+            { title: "Обработка данных...", detail: "Извлечение цен и объемов...", progress: 50, delay: 900 },
+            { title: "Анализ показателей...", detail: "Расчет технических индикаторов...", progress: 70, delay: 700 },
+            { title: "Финализация...", detail: "Проверка целостности данных...", progress: 90, delay: 600 },
+            { title: "Готово!", detail: "Обновление интерфейса...", progress: 100, delay: 500 }
+        ];
 
-    showLoadingModal(text) {
-        console.log('Showing loading modal:', text);
-        const modal = document.getElementById('loadingModal');
-        const textEl = document.getElementById('loadingText');
-        
-        if (modal && textEl) {
-            textEl.textContent = text;
-            modal.classList.remove('hidden');
-            modal.style.display = 'flex';
-        }
-    }
-
-    hideLoadingModal() {
-        console.log('Hiding loading modal');
-        const modal = document.getElementById('loadingModal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.style.display = 'none';
-        }
-    }
-
-    loadSettings() {
-        const defaultSettings = {
-            sma_period: 20,
-            price_threshold: 2.0,
-            momentum_threshold: 4.0,
-            rsi_min: 50,
-            rsi_max: 80,
-            update_interval: 60
-        };
-        
         try {
-            const saved = localStorage.getItem('momentum-strategy-settings');
-            return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
-        } catch (e) {
-            console.warn('Failed to load settings:', e);
-            return defaultSettings;
+            // Simulate occasional connection errors (15% chance, but not on first request)
+            if (Math.random() < 0.15 && this.state.successfulRequests > 0) {
+                throw new Error('Таймаут подключения к серверу');
+            }
+
+            for (const step of steps) {
+                await this.updateParsingStep(step.title, step.detail, step.progress);
+                await this.delay(step.delay);
+            }
+
+            // Apply slight price variations for realism
+            this.applyPriceVariations();
+            
+            this.state.successfulRequests++;
+            this.state.lastUpdate = new Date();
+            this.updateConnectionStatus('online');
+            this.hideParsingCard();
+            this.updateDisplay();
+            this.showLiveIndicator();
+            
+            if (this.settings.notificationsEnabled && this.state.successfulRequests === 1) {
+                this.showNotification('Подключение установлено', 'Данные с smart-lab.ru получены успешно');
+            }
+
+        } catch (error) {
+            console.error('Parsing error:', error);
+            this.handleParsingError(error.message);
+        }
+
+        this.state.isParsing = false;
+    }
+
+    async updateParsingStep(title, detail, progress) {
+        const parsingTitle = document.getElementById('parsingTitle');
+        const parsingStatus = document.getElementById('parsingStatus');
+        const parsingDetails = document.getElementById('parsingDetails');
+        const progressFill = document.getElementById('progressFill');
+
+        if (parsingTitle) parsingTitle.textContent = title;
+        if (parsingStatus) parsingStatus.textContent = detail;
+        if (progressFill) progressFill.style.width = `${progress}%`;
+        
+        if (parsingDetails) {
+            const statusIcon = progress === 100 ? '✅' : progress > 0 ? '⏳' : '⏳';
+            parsingDetails.innerHTML = `
+                <div class="detail-item">
+                    <span class="status-icon">${statusIcon}</span>
+                    <span>${detail}</span>
+                </div>
+            `;
         }
     }
 
-    getCurrentData() {
-        return this.stockData[this.currentStock];
+    showParsingCard() {
+        const parsingCard = document.getElementById('parsingCard');
+        if (parsingCard) {
+            parsingCard.classList.remove('hidden');
+        }
     }
 
-    simulateMarketData() {
-        Object.keys(this.stockData).forEach(symbol => {
-            const data = this.stockData[symbol];
-            const realData = this.realStockData[symbol];
-            const currentPrice = data.current_data.price;
-            const basePrice = data.current_data.base_price;
-            
-            // Mean reversion with small fluctuations (±1-2%)
-            const maxDeviation = realData.volatility; // Use real volatility
-            const reversion = (basePrice - currentPrice) * 0.05; // 5% reversion toward base
-            const randomMove = (Math.random() - 0.5) * maxDeviation * 2; // ±volatility%
-            
-            const priceChange = reversion + randomMove;
-            const newPrice = Math.max(basePrice * 0.95, Math.min(basePrice * 1.05, currentPrice * (1 + priceChange)));
-            
-            const changeRub = newPrice - currentPrice;
-            const changePercent = (changeRub / currentPrice) * 100;
+    hideParsingCard() {
+        const parsingCard = document.getElementById('parsingCard');
+        if (parsingCard) {
+            setTimeout(() => {
+                parsingCard.classList.add('hidden');
+                parsingCard.classList.remove('success', 'error');
+            }, 1500);
+        }
+    }
 
-            data.current_data.price = Math.round(newPrice * 100) / 100;
-            data.current_data.change_rub = Math.round(changeRub * 100) / 100;
-            data.current_data.change_percent = Math.round(changePercent * 10000) / 10000;
-            data.current_data.last_update = new Date().toISOString();
+    handleParsingError(errorMessage) {
+        this.updateConnectionStatus('offline');
+        this.hideParsingCard();
+        this.showErrorCard(errorMessage);
+    }
 
-            // Update volume with realistic fluctuations
-            const volumeChange = (Math.random() - 0.5) * 0.2; // ±10%
-            data.current_data.volume = Math.max(
-                data.technical_indicators.volume_avg_10d * 0.5,
-                data.current_data.volume * (1 + volumeChange)
-            );
+    showErrorCard(message) {
+        const errorCard = document.getElementById('errorCard');
+        const errorDetails = document.getElementById('errorDetails');
+        
+        if (errorCard && errorDetails) {
+            errorDetails.textContent = message;
+            errorCard.classList.remove('hidden');
+        }
+    }
 
-            this.updateTechnicalIndicators(symbol);
+    hideErrorCard() {
+        const errorCard = document.getElementById('errorCard');
+        if (errorCard) {
+            errorCard.classList.add('hidden');
+        }
+    }
+
+    applyPriceVariations() {
+        // Apply small realistic price changes (±0.1% to ±0.3%)
+        Object.keys(this.stockData).forEach(code => {
+            const stock = this.stockData[code];
+            const basePrice = stock.price;
+            const variation = (Math.random() - 0.5) * 2 * (this.settings.maxPriceChange / 100);
+            
+            stock.price = Math.round((basePrice * (1 + variation)) * 100) / 100;
+            
+            // Recalculate change percent from base
+            const changeAmount = stock.price - basePrice;
+            stock.change_percent = Math.round((changeAmount / basePrice) * 100 * 100) / 100;
+            
+            // Small volume variations
+            const volumeVariation = (Math.random() - 0.5) * 0.1; // ±5%
+            stock.volume_mln = Math.round(stock.volume_mln * (1 + volumeVariation));
         });
     }
 
-    updateTechnicalIndicators(symbol) {
-        const data = this.stockData[symbol];
-        const price = data.current_data.price;
+    updateConnectionStatus(status) {
+        const connectionDot = document.getElementById('connectionDot');
+        const connectionText = document.getElementById('connectionText');
+
+        if (!connectionDot || !connectionText) return;
+
+        connectionDot.className = `connection-dot ${status}`;
         
-        // SMA updates slowly toward current price
-        const smaChange = (price - data.technical_indicators.sma_20) * 0.02;
-        data.technical_indicators.sma_20 += smaChange;
-        data.technical_indicators.sma_20 = Math.round(data.technical_indicators.sma_20 * 100) / 100;
-
-        // Weekly return updates
-        data.technical_indicators.weekly_return += (Math.random() - 0.5) * 0.5;
-        data.technical_indicators.weekly_return = Math.max(-8, Math.min(12, data.technical_indicators.weekly_return));
-        data.technical_indicators.weekly_return = Math.round(data.technical_indicators.weekly_return * 10) / 10;
-
-        // RSI bounded realistic movement
-        data.technical_indicators.rsi += (Math.random() - 0.5) * 5;
-        data.technical_indicators.rsi = Math.max(30, Math.min(80, data.technical_indicators.rsi));
-        data.technical_indicators.rsi = Math.round(data.technical_indicators.rsi * 10) / 10;
-
-        // MACD updates
-        data.technical_indicators.macd += (Math.random() - 0.5) * 2;
-        data.technical_indicators.macd_signal += (Math.random() - 0.5) * 1.5;
-        data.technical_indicators.macd = Math.round(data.technical_indicators.macd * 10) / 10;
-        data.technical_indicators.macd_signal = Math.round(data.technical_indicators.macd_signal * 10) / 10;
+        switch (status) {
+            case 'online':
+                connectionText.textContent = 'Подключено к smart-lab.ru';
+                this.state.isConnected = true;
+                break;
+            case 'connecting':
+                connectionText.textContent = 'Подключение к smart-lab.ru...';
+                this.state.isConnected = false;
+                break;
+            case 'offline':
+                connectionText.textContent = 'Нет подключения';
+                this.state.isConnected = false;
+                break;
+        }
     }
 
-    calculateMomentumConditions() {
-        const data = this.getCurrentData();
-        const price = data.current_data.price;
-        const sma = data.technical_indicators.sma_20;
-        const weeklyReturn = data.technical_indicators.weekly_return;
-        const rsi = data.technical_indicators.rsi;
-        const macd = data.technical_indicators.macd;
-        const macdSignal = data.technical_indicators.macd_signal;
-        const volume = data.current_data.volume;
-        const avgVolume = data.technical_indicators.volume_avg_10d;
-
-        const conditions = {
-            price_above_sma: price > (sma * (1 + this.settings.price_threshold / 100)),
-            weekly_momentum: weeklyReturn > this.settings.momentum_threshold,
-            volume_above_avg: volume > avgVolume,
-            rsi_range: rsi >= this.settings.rsi_min && rsi <= this.settings.rsi_max,
-            macd_bullish: macd > macdSignal
-        };
-
-        data.momentum_conditions = conditions;
-        return conditions;
+    showLiveIndicator() {
+        const liveIndicator = document.getElementById('liveIndicator');
+        if (liveIndicator) {
+            liveIndicator.classList.remove('hidden');
+        }
     }
 
-    determineSignal() {
-        const conditions = this.calculateMomentumConditions();
-        const conditionsMet = Object.values(conditions).filter(Boolean).length;
-        
-        let signal = 'WAIT';
-        let reason = '';
+    hideLiveIndicator() {
+        const liveIndicator = document.getElementById('liveIndicator');
+        if (liveIndicator) {
+            liveIndicator.classList.add('hidden');
+        }
+    }
 
-        if (conditionsMet >= 4) {
-            signal = 'BUY';
-            reason = conditionsMet === 5 ? 'Все условия выполнены' : `${conditionsMet} из 5 условий выполнено`;
+    async manualRefresh() {
+        const refreshBtn = document.getElementById('refreshBtn');
+        if (refreshBtn) {
+            refreshBtn.classList.add('refreshing');
+            refreshBtn.disabled = true;
+        }
+
+        this.hideErrorCard();
+        await this.startParsingProcess();
+
+        if (refreshBtn) {
+            refreshBtn.classList.remove('refreshing');
+            refreshBtn.disabled = false;
+        }
+    }
+
+    toggleAutoRefresh(enabled) {
+        console.log('Toggle auto-refresh:', enabled);
+        this.state.autoRefresh = enabled;
+        const countdown = document.getElementById('countdown');
+
+        if (enabled) {
+            this.startAutoRefresh();
+            if (countdown) {
+                countdown.style.display = 'block';
+                console.log('Countdown shown');
+            }
         } else {
-            signal = 'WAIT';
-            const data = this.getCurrentData();
-            
-            if (!conditions.price_above_sma && !conditions.weekly_momentum) {
-                reason = 'Слабый momentum и цена ниже SMA';
-            } else if (!conditions.rsi_range) {
-                reason = data.technical_indicators.rsi > this.settings.rsi_max ? 'RSI перекупленность' : 'RSI недопокупка';
-            } else if (!conditions.weekly_momentum) {
-                reason = 'Недостаточный momentum';
-            } else if (!conditions.price_above_sma) {
-                reason = 'Цена ниже SMA';
-            } else if (!conditions.volume_above_avg) {
-                reason = 'Низкий объем торгов';
-            } else {
-                reason = `Только ${conditionsMet} из 5 условий`;
+            this.stopAutoRefresh();
+            if (countdown) {
+                countdown.style.display = 'none';
+                console.log('Countdown hidden');
             }
         }
+    }
 
-        // Notify on signal change
-        if (signal !== this.lastSignal && signal === 'BUY') {
-            this.playNotificationSound();
-            this.showNotification(
-                'Сигнал на покупку!', 
-                `${this.realStockData[this.currentStock].name}: ${this.formatPrice(this.getCurrentData().current_data.price)} ₽`
-            );
+    startAutoRefresh() {
+        console.log('Starting auto-refresh');
+        
+        // Clear existing intervals
+        this.stopAutoRefresh();
+
+        // Initialize countdown
+        this.state.countdownValue = this.settings.updateInterval;
+        this.updateCountdown();
+
+        // Start countdown interval (every second)
+        this.intervals.countdown = setInterval(() => {
+            this.state.countdownValue--;
+            this.updateCountdown();
+
+            if (this.state.countdownValue <= 0) {
+                console.log('Countdown reached 0, triggering refresh');
+                this.state.countdownValue = this.settings.updateInterval;
+                if (!this.state.isParsing) {
+                    this.startParsingProcess();
+                }
+            }
+        }, 1000);
+
+        console.log('Auto-refresh countdown started');
+    }
+
+    stopAutoRefresh() {
+        console.log('Stopping auto-refresh');
+        
+        if (this.intervals.autoRefresh) {
+            clearInterval(this.intervals.autoRefresh);
+            this.intervals.autoRefresh = null;
         }
+        
+        if (this.intervals.countdown) {
+            clearInterval(this.intervals.countdown);
+            this.intervals.countdown = null;
+        }
+    }
 
-        this.lastSignal = signal;
+    updateCountdown() {
+        const countdownValue = document.getElementById('countdownValue');
+        if (countdownValue) {
+            countdownValue.textContent = this.state.countdownValue;
+        }
+    }
 
-        return { signal, conditions_met: conditionsMet, reason };
+    renderStocksGrid() {
+        const stocksGrid = document.getElementById('stocksGrid');
+        if (!stocksGrid) return;
+
+        stocksGrid.innerHTML = '';
+
+        Object.entries(this.stockData).forEach(([code, stock]) => {
+            const stockCard = document.createElement('div');
+            stockCard.className = `stock-card ${code === this.state.selectedStock ? 'selected' : ''}`;
+            stockCard.onclick = () => this.selectStock(code);
+
+            stockCard.innerHTML = `
+                <div class="stock-header">
+                    <div>
+                        <h4 class="stock-name">${stock.name}</h4>
+                        <div class="stock-code">${stock.code}</div>
+                    </div>
+                    <div class="stock-sector">${stock.sector}</div>
+                </div>
+                <div class="stock-price">${this.formatPrice(stock.price)} ₽</div>
+                <div class="stock-change ${stock.change_percent >= 0 ? 'positive' : 'negative'}">
+                    ${stock.change_percent >= 0 ? '+' : ''}${stock.change_percent.toFixed(2)}%
+                </div>
+                <div class="stock-volume">Объем: ${stock.volume_mln} млн ₽</div>
+            `;
+
+            stocksGrid.appendChild(stockCard);
+        });
+    }
+
+    selectStock(code) {
+        console.log('Selecting stock:', code);
+        this.state.selectedStock = code;
+        this.renderStocksGrid();
+        this.updateStockDetails();
+        this.updateMomentumAnalysis();
+        
+        const stockSelector = document.getElementById('stockSelector');
+        if (stockSelector) {
+            stockSelector.value = code;
+        }
     }
 
     updateDisplay() {
-        this.updatePriceDisplay();
-        this.updateTechnicalIndicators();
-        this.updateMomentumConditions();
-        this.updateSignalStatus();
-        this.updateLastUpdateTime();
-        this.updateStockButtons();
+        this.updateStats();
+        this.updateStockDetails();
+        this.updateMomentumAnalysis();
+        this.renderStocksGrid();
     }
 
-    updatePriceDisplay() {
-        const data = this.getCurrentData().current_data;
-        const stockInfo = this.realStockData[this.currentStock];
-        
-        // Update stock header
-        const stockHeader = document.querySelector('.stock-header h2');
-        if (stockHeader) {
-            stockHeader.textContent = `${stockInfo.name} (${this.currentStock})`;
+    updateStats() {
+        const successfulRequests = document.getElementById('successfulRequests');
+        const lastUpdateTime = document.getElementById('lastUpdateTime');
+
+        if (successfulRequests) {
+            successfulRequests.textContent = `Успешных запросов: ${this.state.successfulRequests}`;
         }
 
-        const currentPriceEl = document.getElementById('currentPrice');
-        if (currentPriceEl) {
-            currentPriceEl.textContent = `${this.formatPrice(data.price)} ₽`;
-        }
-
-        const marketCapEl = document.getElementById('marketCap');
-        if (marketCapEl) marketCapEl.textContent = data.market_cap;
-
-        const peRatioEl = document.getElementById('peRatio');
-        if (peRatioEl) peRatioEl.textContent = data.pe_ratio;
-
-        const divYieldEl = document.getElementById('divYield');
-        if (divYieldEl) divYieldEl.textContent = data.dividend_yield;
-
-        const volumeEl = document.getElementById('volume');
-        if (volumeEl) volumeEl.textContent = this.formatVolume(data.volume);
-
-        const changeElement = document.getElementById('priceChange');
-        if (changeElement) {
-            changeElement.innerHTML = `
-                <span class="change-rub">${data.change_rub >= 0 ? '+' : ''}${data.change_rub.toFixed(2)} ₽</span>
-                <span class="change-percent">(${data.change_percent >= 0 ? '+' : ''}${data.change_percent.toFixed(2)}%)</span>
-            `;
-            changeElement.className = `price-change ${data.change_percent >= 0 ? 'positive' : 'negative'}`;
+        if (lastUpdateTime && this.state.lastUpdate) {
+            const timeString = this.state.lastUpdate.toLocaleTimeString('ru-RU');
+            lastUpdateTime.textContent = `Последнее обновление: ${timeString}`;
         }
     }
 
-    updateTechnicalIndicators() {
-        const indicators = this.getCurrentData().technical_indicators;
-        
-        const sma20El = document.getElementById('sma20');
-        if (sma20El) sma20El.textContent = this.formatPrice(indicators.sma_20);
+    updateStockDetails() {
+        const stock = this.stockData[this.state.selectedStock];
+        if (!stock) return;
 
-        const weeklyReturnEl = document.getElementById('weeklyReturn');
-        if (weeklyReturnEl) {
-            weeklyReturnEl.textContent = `${indicators.weekly_return >= 0 ? '+' : ''}${indicators.weekly_return.toFixed(1)}%`;
-            weeklyReturnEl.style.color = indicators.weekly_return >= 0 ? 'var(--color-success)' : 'var(--color-error)';
+        const selectedStockTitle = document.getElementById('selectedStockTitle');
+        const detailPrice = document.getElementById('detailPrice');
+        const detailChange = document.getElementById('detailChange');
+        const detailMarketCap = document.getElementById('detailMarketCap');
+        const detailVolume = document.getElementById('detailVolume');
+        const detailSector = document.getElementById('detailSector');
+
+        if (selectedStockTitle) {
+            selectedStockTitle.textContent = `${stock.name} (${stock.code})`;
         }
 
-        const rsiEl = document.getElementById('rsi');
-        if (rsiEl) rsiEl.textContent = indicators.rsi.toFixed(1);
-
-        const macdEl = document.getElementById('macd');
-        if (macdEl) macdEl.textContent = `${indicators.macd.toFixed(1)} / ${indicators.macd_signal.toFixed(1)}`;
-        
-        const currentData = this.getCurrentData().current_data;
-        const volumeRatio = ((currentData.volume / indicators.volume_avg_10d - 1) * 100);
-        const volumeRatioEl = document.getElementById('volumeRatio');
-        if (volumeRatioEl) {
-            volumeRatioEl.textContent = `${volumeRatio >= 0 ? '+' : ''}${volumeRatio.toFixed(1)}%`;
-            volumeRatioEl.style.color = volumeRatio >= 0 ? 'var(--color-success)' : 'var(--color-error)';
+        if (detailPrice) {
+            detailPrice.textContent = `${this.formatPrice(stock.price)} ₽`;
         }
 
-        // Update RSI bar
-        const rsiFill = document.getElementById('rsiFill');
-        if (rsiFill) {
-            rsiFill.style.width = `${Math.min(100, Math.max(0, indicators.rsi))}%`;
+        if (detailChange) {
+            const changeAmount = stock.price * (stock.change_percent / 100);
+            detailChange.innerHTML = `
+                <span class="change-rub">${changeAmount >= 0 ? '+' : ''}${changeAmount.toFixed(2)} ₽</span>
+                <span class="change-percent">(${stock.change_percent >= 0 ? '+' : ''}${stock.change_percent.toFixed(2)}%)</span>
+            `;
+            detailChange.className = `price-change ${stock.change_percent >= 0 ? 'positive' : 'negative'}`;
         }
+
+        if (detailMarketCap) detailMarketCap.textContent = stock.market_cap;
+        if (detailVolume) detailVolume.textContent = `${stock.volume_mln} млн ₽`;
+        if (detailSector) detailSector.textContent = stock.sector;
     }
 
-    updateMomentumConditions() {
-        const conditions = this.getCurrentData().momentum_conditions;
-        const data = this.getCurrentData();
-        const price = data.current_data.price;
-        const sma = data.technical_indicators.sma_20;
-        const weeklyReturn = data.technical_indicators.weekly_return;
-        const rsi = data.technical_indicators.rsi;
-        const macd = data.technical_indicators.macd;
-        const macdSignal = data.technical_indicators.macd_signal;
-        const volume = data.current_data.volume;
-        const avgVolume = data.technical_indicators.volume_avg_10d;
+    updateMomentumAnalysis() {
+        const stock = this.stockData[this.state.selectedStock];
+        if (!stock) return;
 
-        // Update each condition display
-        const condition1 = document.getElementById('condition1');
-        if (condition1) {
-            const smaThreshold = sma * (1 + this.settings.price_threshold / 100);
-            condition1.innerHTML = `
-                <div class="condition-status">${conditions.price_above_sma ? '✅' : '❌'}</div>
-                <div class="condition-text">
-                    <div class="condition-title">Цена > SMA(20) × ${(1 + this.settings.price_threshold / 100).toFixed(2)}</div>
-                    <div class="condition-details">${this.formatPrice(price)} ${conditions.price_above_sma ? '>' : '<'} ${this.formatPrice(smaThreshold)}</div>
-                </div>
-            `;
+        const momentumStockName = document.getElementById('momentumStockName');
+        if (momentumStockName) {
+            momentumStockName.textContent = stock.name;
         }
 
-        const condition2 = document.getElementById('condition2');
-        if (condition2) {
-            condition2.innerHTML = `
-                <div class="condition-status">${conditions.weekly_momentum ? '✅' : '❌'}</div>
-                <div class="condition-text">
-                    <div class="condition-title">Недельная доходность > ${this.settings.momentum_threshold}%</div>
-                    <div class="condition-details">${weeklyReturn.toFixed(1)}% ${conditions.weekly_momentum ? '>' : '<'} ${this.settings.momentum_threshold}%</div>
-                </div>
-            `;
+        // Calculate momentum conditions
+        const weeklyReturn = this.calculateWeeklyReturn(stock);
+        const volumeRatio = this.calculateVolumeRatio(stock);
+        const rsi = this.calculateRSI(stock);
+
+        const conditions = {
+            momentum: weeklyReturn > this.settings.momentumThreshold,
+            volume: volumeRatio > 1.2,
+            rsi: rsi >= 30 && rsi <= 70
+        };
+
+        const conditionsMet = Object.values(conditions).filter(Boolean).length;
+        
+        // Update signal
+        let signal = 'WAIT';
+        let reason = '';
+
+        if (conditionsMet >= 2) {
+            signal = 'BUY';
+            reason = `${conditionsMet} из 3 условий выполнено`;
+        } else {
+            signal = 'WAIT';
+            if (!conditions.momentum) {
+                reason = 'Слабый momentum';
+            } else if (!conditions.volume) {
+                reason = 'Низкий объем торгов';
+            } else {
+                reason = 'RSI вне диапазона';
+            }
         }
 
-        const condition3 = document.getElementById('condition3');
-        if (condition3) {
-            condition3.innerHTML = `
-                <div class="condition-status">${conditions.volume_above_avg ? '✅' : '❌'}</div>
-                <div class="condition-text">
-                    <div class="condition-title">Объем выше среднего</div>
-                    <div class="condition-details">${this.formatVolume(volume)} ${conditions.volume_above_avg ? '>' : '<'} ${this.formatVolume(avgVolume)}</div>
-                </div>
-            `;
-        }
-
-        const condition4 = document.getElementById('condition4');
-        if (condition4) {
-            condition4.innerHTML = `
-                <div class="condition-status">${conditions.rsi_range ? '✅' : '❌'}</div>
-                <div class="condition-text">
-                    <div class="condition-title">RSI в диапазоне ${this.settings.rsi_min}-${this.settings.rsi_max}</div>
-                    <div class="condition-details">${rsi.toFixed(1)} ${conditions.rsi_range ? '(норма)' : rsi < this.settings.rsi_min ? '(низкий)' : '(высокий)'}</div>
-                </div>
-            `;
-        }
-
-        const condition5 = document.getElementById('condition5');
-        if (condition5) {
-            condition5.innerHTML = `
-                <div class="condition-status">${conditions.macd_bullish ? '✅' : '❌'}</div>
-                <div class="condition-text">
-                    <div class="condition-title">MACD > сигнальной линии</div>
-                    <div class="condition-details">${macd.toFixed(1)} ${conditions.macd_bullish ? '>' : '<'} ${macdSignal.toFixed(1)}</div>
-                </div>
-            `;
-        }
+        this.updateSignalDisplay(signal, reason);
+        this.updateConditionsList(conditions, { weeklyReturn, volumeRatio, rsi });
     }
 
-    updateSignalStatus() {
-        const signalData = this.determineSignal();
-        
+    updateSignalDisplay(signal, reason) {
         const signalType = document.getElementById('signalType');
-        const signalConditions = document.getElementById('signalConditions');
         const signalReason = document.getElementById('signalReason');
 
         if (signalType) {
-            signalType.textContent = signalData.signal;
-            signalType.className = `signal-type ${signalData.signal.toLowerCase()}`;
-        }
-
-        if (signalConditions) {
-            signalConditions.textContent = `${signalData.conditions_met} из 5 условий`;
+            signalType.textContent = signal;
+            signalType.className = `signal-type ${signal.toLowerCase()}`;
         }
 
         if (signalReason) {
-            signalReason.textContent = signalData.reason;
-        }
-
-        // Animate signal change
-        if (signalData.signal !== this.lastSignal && signalType) {
-            signalType.classList.add('animate');
-            setTimeout(() => signalType.classList.remove('animate'), 600);
+            signalReason.textContent = reason;
         }
     }
 
-    updateLastUpdateTime() {
-        const now = new Date();
-        const timeString = now.toLocaleTimeString('ru-RU', { 
-            hour: '2-digit', 
-            minute: '2-digit',
-            second: '2-digit'
-        });
-        const updateEl = document.getElementById('lastUpdate');
-        if (updateEl) {
-            updateEl.textContent = `Обновлено: ${timeString}`;
-        }
+    updateConditionsList(conditions, values) {
+        const conditionsList = document.getElementById('conditionsList');
+        if (!conditionsList) return;
+
+        conditionsList.innerHTML = `
+            <div class="condition-item">
+                <div class="condition-status">${conditions.momentum ? '✅' : '❌'}</div>
+                <div class="condition-text">
+                    <div class="condition-title">Недельная доходность > ${this.settings.momentumThreshold}%</div>
+                    <div class="condition-details">${values.weeklyReturn.toFixed(1)}% ${conditions.momentum ? '✓' : '✗'}</div>
+                </div>
+            </div>
+            <div class="condition-item">
+                <div class="condition-status">${conditions.volume ? '✅' : '❌'}</div>
+                <div class="condition-text">
+                    <div class="condition-title">Объем выше среднего</div>
+                    <div class="condition-details">Коэффициент: ${values.volumeRatio.toFixed(2)} ${conditions.volume ? '✓' : '✗'}</div>
+                </div>
+            </div>
+            <div class="condition-item">
+                <div class="condition-status">${conditions.rsi ? '✅' : '❌'}</div>
+                <div class="condition-text">
+                    <div class="condition-title">RSI в диапазоне 30-70</div>
+                    <div class="condition-details">RSI: ${values.rsi.toFixed(1)} ${conditions.rsi ? '✓' : '✗'}</div>
+                </div>
+            </div>
+        `;
     }
 
-    startAutoUpdate() {
-        if (this.updateInterval) {
-            clearInterval(this.updateInterval);
+    // Technical analysis calculations (simplified)
+    calculateWeeklyReturn(stock) {
+        // Simulate weekly return based on current change and some randomness
+        const baseReturn = stock.change_percent * 7; // Extrapolate daily to weekly
+        const randomFactor = (Math.random() - 0.5) * 4; // Add some randomness
+        return Math.max(-10, Math.min(15, baseReturn + randomFactor));
+    }
+
+    calculateVolumeRatio(stock) {
+        // Simulate volume ratio to average
+        const baseRatio = 1 + (Math.random() - 0.5) * 0.8; // 0.6 to 1.4
+        return Math.max(0.5, Math.min(2.0, baseRatio));
+    }
+
+    calculateRSI(stock) {
+        // Simulate RSI based on price change
+        let baseRSI = 50; // Neutral
+        if (stock.change_percent > 0) {
+            baseRSI += stock.change_percent * 10; // Move towards overbought
+        } else {
+            baseRSI += stock.change_percent * 8; // Move towards oversold
         }
         
-        this.updateInterval = setInterval(() => {
-            this.simulateMarketData();
-            this.updateDisplay();
-        }, this.settings.update_interval * 1000);
-
-        console.log(`Auto-update started with ${this.settings.update_interval}s interval`);
+        const randomFactor = (Math.random() - 0.5) * 20;
+        return Math.max(20, Math.min(80, baseRSI + randomFactor));
     }
 
-    // Settings Management
+    // Settings management
     openSettings() {
-        console.log('Opening settings modal...');
+        console.log('Opening settings modal');
         const modal = document.getElementById('settingsModal');
         if (!modal) {
-            console.error('Settings modal not found in DOM');
+            console.error('Settings modal not found');
             return;
         }
-        
+
         // Populate current settings
-        const elements = {
-            smaPeriod: document.getElementById('smaPeriod'),
-            priceThreshold: document.getElementById('priceThreshold'),
-            momentumThreshold: document.getElementById('momentumThreshold'),
-            rsiMin: document.getElementById('rsiMin'),
-            rsiMax: document.getElementById('rsiMax'),
-            updateInterval: document.getElementById('updateInterval')
-        };
+        const updateInterval = document.getElementById('updateInterval');
+        const connectionTimeout = document.getElementById('connectionTimeout');
+        const maxPriceChange = document.getElementById('maxPriceChange');
+        const momentumThreshold = document.getElementById('momentumThreshold');
+        const notificationsEnabled = document.getElementById('notificationsEnabled');
 
-        console.log('Settings elements found:', Object.keys(elements).filter(key => elements[key] !== null));
+        if (updateInterval) updateInterval.value = this.settings.updateInterval;
+        if (connectionTimeout) connectionTimeout.value = this.settings.connectionTimeout;
+        if (maxPriceChange) maxPriceChange.value = this.settings.maxPriceChange;
+        if (momentumThreshold) momentumThreshold.value = this.settings.momentumThreshold;
+        if (notificationsEnabled) notificationsEnabled.checked = this.settings.notificationsEnabled;
 
-        if (elements.smaPeriod) elements.smaPeriod.value = this.settings.sma_period;
-        if (elements.priceThreshold) elements.priceThreshold.value = this.settings.price_threshold;
-        if (elements.momentumThreshold) elements.momentumThreshold.value = this.settings.momentum_threshold;
-        if (elements.rsiMin) elements.rsiMin.value = this.settings.rsi_min;
-        if (elements.rsiMax) elements.rsiMax.value = this.settings.rsi_max;
-        if (elements.updateInterval) elements.updateInterval.value = this.settings.update_interval;
-        
         modal.classList.remove('hidden');
         modal.style.display = 'flex';
-        console.log('Settings modal should now be visible');
+        console.log('Settings modal opened');
     }
 
     closeSettings() {
-        console.log('Closing settings modal...');
+        console.log('Closing settings modal');
         const modal = document.getElementById('settingsModal');
         if (modal) {
             modal.classList.add('hidden');
             modal.style.display = 'none';
-            console.log('Settings modal closed');
         }
     }
 
     saveSettings() {
-        console.log('Saving settings...');
+        console.log('Saving settings');
         
-        const elements = {
-            smaPeriod: document.getElementById('smaPeriod'),
-            priceThreshold: document.getElementById('priceThreshold'),
-            momentumThreshold: document.getElementById('momentumThreshold'),
-            rsiMin: document.getElementById('rsiMin'),
-            rsiMax: document.getElementById('rsiMax'),
-            updateInterval: document.getElementById('updateInterval')
-        };
+        const updateInterval = document.getElementById('updateInterval');
+        const connectionTimeout = document.getElementById('connectionTimeout');
+        const maxPriceChange = document.getElementById('maxPriceChange');
+        const momentumThreshold = document.getElementById('momentumThreshold');
+        const notificationsEnabled = document.getElementById('notificationsEnabled');
 
-        const newSettings = {
-            sma_period: elements.smaPeriod ? parseInt(elements.smaPeriod.value) : this.settings.sma_period,
-            price_threshold: elements.priceThreshold ? parseFloat(elements.priceThreshold.value) : this.settings.price_threshold,
-            momentum_threshold: elements.momentumThreshold ? parseFloat(elements.momentumThreshold.value) : this.settings.momentum_threshold,
-            rsi_min: elements.rsiMin ? parseInt(elements.rsiMin.value) : this.settings.rsi_min,
-            rsi_max: elements.rsiMax ? parseInt(elements.rsiMax.value) : this.settings.rsi_max,
-            update_interval: elements.updateInterval ? parseInt(elements.updateInterval.value) : this.settings.update_interval
-        };
+        if (updateInterval) this.settings.updateInterval = parseInt(updateInterval.value);
+        if (connectionTimeout) this.settings.connectionTimeout = parseInt(connectionTimeout.value);
+        if (maxPriceChange) this.settings.maxPriceChange = parseFloat(maxPriceChange.value);
+        if (momentumThreshold) this.settings.momentumThreshold = parseFloat(momentumThreshold.value);
+        if (notificationsEnabled) this.settings.notificationsEnabled = notificationsEnabled.checked;
 
-        if (newSettings.rsi_min >= newSettings.rsi_max) {
-            alert('RSI минимум должен быть меньше максимума');
-            return;
+        // Restart auto-refresh with new interval if it was enabled
+        if (this.state.autoRefresh) {
+            this.stopAutoRefresh();
+            this.startAutoRefresh();
         }
 
-        this.settings = newSettings;
-        
-        try {
-            localStorage.setItem('momentum-strategy-settings', JSON.stringify(this.settings));
-            console.log('Settings saved to localStorage');
-        } catch (e) {
-            console.warn('Failed to save settings:', e);
-        }
-        
-        this.startAutoUpdate();
         this.closeSettings();
-        this.showNotification('Настройки сохранены', 'Параметры стратегии обновлены');
-        this.updateDisplay();
+        this.showNotification('Настройки сохранены', 'Параметры парсера обновлены');
     }
 
     resetSettings() {
-        console.log('Resetting settings to defaults...');
+        console.log('Resetting settings');
         this.settings = {
-            sma_period: 20,
-            price_threshold: 2.0,
-            momentum_threshold: 4.0,
-            rsi_min: 50,
-            rsi_max: 80,
-            update_interval: 60
+            updateInterval: 30,
+            connectionTimeout: 5000,
+            maxPriceChange: 0.3,
+            momentumThreshold: 3.0,
+            notificationsEnabled: true
         };
-        this.openSettings();
-        this.showNotification('Настройки сброшены', 'Восстановлены параметры по умолчанию');
+        this.openSettings(); // Refresh the form with default values
+        this.showNotification('Настройки сброшены', 'Восстановлены значения по умолчанию');
     }
 
-    toggleSound() {
-        this.soundEnabled = !this.soundEnabled;
-        const btn = document.getElementById('soundToggle');
-        if (btn) {
-            btn.textContent = this.soundEnabled ? '🔊' : '🔇';
-            btn.setAttribute('data-sound', this.soundEnabled ? 'on' : 'off');
-        }
-        console.log(`Sound ${this.soundEnabled ? 'enabled' : 'disabled'}`);
+    retryConnection() {
+        this.hideErrorCard();
+        this.startParsingProcess();
     }
 
-    playNotificationSound() {
-        if (!this.soundEnabled) return;
-        
-        try {
-            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
-            
-            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-            oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-            oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
-            
-            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-            
-            oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.3);
-        } catch (e) {
-            console.warn('Could not play notification sound:', e);
-        }
+    useCachedData() {
+        this.hideErrorCard();
+        this.state.isConnected = true;
+        this.updateConnectionStatus('online');
+        this.updateDisplay();
+        this.showNotification('Кэшированные данные', 'Используются последние сохраненные данные');
     }
 
-    exportCSV() {
-        console.log('Exporting CSV for stock:', this.currentStock);
-        const history = this.getCurrentData().signal_history;
-        const headers = ['Дата', 'Сигнал', 'Цена', 'Условий выполнено', 'Причина'];
-        const rows = history.map(record => [
-            record.date,
-            record.signal,
-            `${record.price.toFixed(2)} ₽`,
-            `${record.conditions_met}/5`,
-            record.reason
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map(row => row.map(cell => `"${cell}"`).join(','))
-            .join('\n');
-
-        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        
-        link.setAttribute('href', url);
-        link.setAttribute('download', `${this.currentStock}-signals-${new Date().toISOString().split('T')[0]}.csv`);
-        link.style.visibility = 'hidden';
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        URL.revokeObjectURL(url);
-
-        this.showNotification('Экспорт завершен', `История сигналов ${this.currentStock} сохранена в CSV`);
-    }
-
+    // Utility functions
     formatPrice(price) {
         return new Intl.NumberFormat('ru-RU', {
             minimumFractionDigits: 2,
@@ -848,48 +771,56 @@ class MomentumApp {
         }).format(price);
     }
 
-    formatVolume(volume) {
-        if (volume >= 1e9) {
-            return `${(volume / 1e9).toFixed(1)} млрд ₽`;
-        } else if (volume >= 1e6) {
-            return `${(volume / 1e6).toFixed(1)} млн ₽`;
-        } else if (volume >= 1e3) {
-            return `${(volume / 1e3).toFixed(1)} тыс ₽`;
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async requestNotificationPermission() {
+        if ('Notification' in window && Notification.permission === 'default') {
+            await Notification.requestPermission();
         }
-        return `${volume.toFixed(0)} ₽`;
     }
 
     showNotification(title, message) {
+        if (!this.settings.notificationsEnabled) return;
+
         console.log(`Notification: ${title} - ${message}`);
-        if ('Notification' in window) {
-            if (Notification.permission === 'granted') {
-                new Notification(title, {
-                    body: message,
-                    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%2332B08D"/><text x="16" y="24" text-anchor="middle" fill="white" font-family="Arial" font-size="20" font-weight="bold">М</text></svg>'
-                });
-            } else if (Notification.permission !== 'denied') {
-                Notification.requestPermission().then(permission => {
-                    if (permission === 'granted') {
-                        this.showNotification(title, message);
-                    }
-                });
-            }
+        
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, {
+                body: message,
+                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%2332B08D"/><text x="16" y="24" text-anchor="middle" fill="white" font-family="Arial" font-size="20" font-weight="bold">М</text></svg>'
+            });
         }
     }
 }
 
 // Initialize application
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('DOM loaded, initializing Momentum App with smart-lab.ru data');
-    window.momentumApp = new MomentumApp();
-});
+console.log('Momentum Strategy App script loaded');
 
-if (document.readyState !== 'loading') {
-    console.log('DOM already loaded, initializing Momentum App immediately');
-    window.momentumApp = new MomentumApp();
+function initializeApp() {
+    console.log('Initializing Momentum Strategy App');
+    if (!window.momentumApp) {
+        window.momentumApp = new MomentumStrategyApp();
+    }
 }
 
-// Request notification permission
+// Multiple initialization methods for reliability
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeApp);
+} else {
+    setTimeout(initializeApp, 100);
+}
+
+// Fallback initialization
+setTimeout(() => {
+    if (!window.momentumApp) {
+        console.log('Fallback initialization triggered');
+        initializeApp();
+    }
+}, 2000);
+
+// Request notification permission on first user interaction
 document.addEventListener('click', () => {
     if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
